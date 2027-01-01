@@ -1,0 +1,59 @@
+name: Daily App Store Churn & Crash Radar
+
+on:
+  schedule:
+    # 每日 UTC 10:00 自动抓取 Android + iOS 1-3 星新增差评并检测版本崩溃回归
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: "Comma-separated Google Play IDs, Apple App IDs, or store URLs"
+        required: false
+        default: ""
+      country:
+        description: "Two-letter storefront country code (us, gb, de, jp, etc.)"
+        required: false
+        default: ""
+      max_stars:
+        description: "Highest star rating to include (1-5, default 3)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Print webhook payload to logs without posting (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+
+jobs:
+  churn-radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12 (zero external dependencies)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Android & iOS 1-3 star churn radar
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_PLATFORM: ${{ vars.WEBHOOK_PLATFORM || 'auto' }}
+          TARGET_APPS: ${{ github.event.inputs.apps || vars.TARGET_APPS || 'com.spotify.music,324684580' }}
+          MIN_STARS: ${{ vars.MIN_STARS || '1' }}
+          MAX_STARS: ${{ github.event.inputs.max_stars || vars.MAX_STARS || '3' }}
+          COUNTRY: ${{ github.event.inputs.country || vars.COUNTRY || 'us' }}
+          LANG: ${{ vars.LANG || 'en' }}
+          PAIN_TAG_FILTER: ${{ vars.PAIN_TAG_FILTER || 'any' }}
+          KEYWORD: ${{ vars.KEYWORD || '' }}
+          MONITOR_KEY: ${{ vars.MONITOR_KEY || 'daily-churn-radar' }}
+          INCLUDE_APP_DETAILS: ${{ vars.INCLUDE_APP_DETAILS || 'true' }}
+          MAX_REVIEWS: ${{ vars.MAX_REVIEWS || '100' }}
+          CRASH_SPIKE_THRESHOLD: ${{ vars.CRASH_SPIKE_THRESHOLD || '2' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: python3 scripts/run_radar.py
