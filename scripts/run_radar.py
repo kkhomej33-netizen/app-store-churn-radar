@@ -532,7 +532,7 @@ def format_dingtalk_payload(summary: dict[str, Any]) -> dict[str, Any]:
     lines.append(f"\n> 运行时间：{summary['generatedAtUtc']} · [查看数据源]({ACTOR_STORE_URL})")
 
     return {
-        "msg_type": "markdown",
+        "msgtype": "markdown",
         "markdown": {
             "title": f"双端差评雷达：{total} 条新增 1-3★ 差评",
             "text": "\n".join(lines),
